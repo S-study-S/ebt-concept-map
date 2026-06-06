@@ -1,0 +1,1584 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EBTs概念地図</title>
+  <style>
+    :root {
+      --bg: #eef2f4;
+      --surface: #ffffff;
+      --surface-soft: #f7f9fa;
+      --ink: #172027;
+      --muted: #62717a;
+      --line: #d5dde2;
+      --line-strong: #aebdc5;
+      --teal: #0f766e;
+      --teal-soft: #d8f1ee;
+      --blue: #3157b7;
+      --blue-soft: #e5ecff;
+      --amber: #a15c07;
+      --amber-soft: #fff0d4;
+      --rose: #a4344f;
+      --rose-soft: #fae2e8;
+      --green: #247245;
+      --green-soft: #dff2e7;
+      --purple: #6a3fb1;
+      --shadow: 0 14px 32px rgba(23, 32, 39, 0.12);
+      --radius: 8px;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { min-height: 100%; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.45;
+      overflow: hidden;
+    }
+    button, input, select, textarea { font: inherit; }
+    button { border: 0; cursor: pointer; }
+    a { color: var(--blue); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    .app {
+      height: 100vh;
+      display: grid;
+      grid-template-rows: auto 1fr;
+    }
+
+    .topbar {
+      z-index: 10;
+      border-bottom: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(10px);
+    }
+
+    .topbar-inner {
+      display: grid;
+      grid-template-columns: minmax(220px, 1fr) minmax(260px, 420px) auto;
+      gap: 12px;
+      align-items: center;
+      padding: 12px 14px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.08rem;
+      line-height: 1.2;
+      letter-spacing: 0;
+    }
+
+    .subtitle {
+      margin: 3px 0 0;
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+
+    .search-box {
+      display: grid;
+      gap: 6px;
+    }
+
+    .search-row {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      gap: 7px;
+    }
+
+    input[type="search"], select, textarea {
+      width: 100%;
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius);
+      background: #fff;
+      color: var(--ink);
+    }
+
+    input[type="search"], select {
+      min-height: 38px;
+      padding: 7px 9px;
+    }
+
+    .toolbar-actions, .data-actions, .relation-filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      justify-content: flex-end;
+      align-items: center;
+    }
+
+    .button {
+      min-height: 36px;
+      padding: 7px 10px;
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 0.86rem;
+      white-space: nowrap;
+    }
+    .button:hover { border-color: var(--teal); color: var(--teal); }
+    .button.primary { background: var(--teal); border-color: var(--teal); color: #fff; }
+    .button.danger:hover { border-color: var(--rose); color: var(--rose); }
+
+    .filter-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      min-height: 28px;
+      padding: 3px 7px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: var(--surface-soft);
+      color: var(--muted);
+      font-size: 0.78rem;
+      user-select: none;
+    }
+
+    .filter-chip input {
+      width: 14px;
+      height: 14px;
+      margin: 0;
+    }
+
+    .workspace {
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 1fr minmax(350px, 390px);
+    }
+
+    .map-stage {
+      position: relative;
+      min-width: 0;
+      min-height: 0;
+      background:
+        linear-gradient(rgba(23,32,39,0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(23,32,39,0.035) 1px, transparent 1px),
+        #eef2f4;
+      background-size: 28px 28px;
+      overflow: hidden;
+    }
+
+    .map-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+      user-select: none;
+    }
+
+    .cluster-label {
+      fill: rgba(23, 32, 39, 0.07);
+      stroke: rgba(23, 32, 39, 0.08);
+      stroke-width: 1.5;
+    }
+
+    .cluster-title {
+      fill: rgba(23, 32, 39, 0.64);
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: 0;
+    }
+
+    .relation {
+      fill: none;
+      stroke-width: 2.5;
+      stroke-linecap: round;
+      opacity: 0.72;
+      transition: opacity 120ms ease, stroke-width 120ms ease;
+    }
+    .relation.dimmed { opacity: 0.34; }
+    .relation.focused { opacity: 0.98; stroke-width: 4.2; }
+    .relation.hidden { display: none; }
+    .relation-label {
+      paint-order: stroke;
+      stroke: rgba(255,255,255,0.92);
+      stroke-width: 5px;
+      stroke-linejoin: round;
+      fill: #29343b;
+      font-size: 13px;
+      font-weight: 800;
+      pointer-events: none;
+    }
+
+    .node {
+      cursor: pointer;
+      filter: drop-shadow(0 4px 7px rgba(23, 32, 39, 0.14));
+    }
+
+    .node .bubble {
+      fill: #fff;
+      stroke: var(--line-strong);
+      stroke-width: 1.4;
+      transition: stroke-width 120ms ease, fill 120ms ease, opacity 120ms ease;
+    }
+    .node.importance-3 .bubble { stroke-width: 2.6; }
+    .node.importance-2 .bubble { stroke-width: 2; }
+    .node.selected .bubble { fill: var(--teal-soft); stroke: var(--teal); stroke-width: 4; }
+    .node.connected .bubble { stroke: var(--teal); stroke-width: 2.8; }
+    .node.dimmed { opacity: 0.58; }
+    .node.hidden { display: none; }
+
+    .node text {
+      fill: var(--ink);
+      text-anchor: middle;
+      pointer-events: none;
+      letter-spacing: 0;
+    }
+    .node .term { font-size: 15px; font-weight: 800; }
+    .node.importance-3 .term { font-size: 20px; }
+    .node.importance-2 .term { font-size: 17px; }
+    .node .pali { font-size: 10.5px; fill: var(--muted); opacity: 0; }
+    .zoomed .node .pali { opacity: 1; }
+    .node .dup { font-size: 10px; fill: var(--teal); font-weight: 800; }
+
+    .map-hud {
+      position: absolute;
+      left: 12px;
+      bottom: 12px;
+      max-width: calc(100% - 24px);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      align-items: center;
+      padding: 8px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: rgba(255,255,255,0.92);
+      box-shadow: var(--shadow);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      color: var(--muted);
+      font-size: 0.76rem;
+      white-space: nowrap;
+    }
+    .legend-line {
+      width: 20px;
+      height: 3px;
+      border-radius: 999px;
+      display: inline-block;
+    }
+
+    .detail-panel {
+      min-height: 0;
+      border-left: 1px solid var(--line);
+      background: var(--surface);
+      overflow: auto;
+      box-shadow: -10px 0 28px rgba(23, 32, 39, 0.06);
+    }
+
+    .sheet-bar {
+      display: none;
+    }
+
+    .detail-inner {
+      display: grid;
+      gap: 14px;
+      padding: 15px;
+    }
+
+    .detail-title {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--line);
+    }
+    .detail-title h2 {
+      margin: 0;
+      font-size: 1.36rem;
+      letter-spacing: 0;
+    }
+    .pali-detail {
+      margin-top: 3px;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+    .memo-line {
+      margin: 0;
+      color: #3e5059;
+      font-size: 0.92rem;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 66px;
+      min-height: 25px;
+      padding: 3px 7px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .status-unchecked { background: #e8edf0; color: #42515a; }
+    .status-unclear { background: var(--amber-soft); color: var(--amber); }
+    .status-grasped { background: var(--green-soft); color: var(--green); }
+    .status-review { background: var(--rose-soft); color: var(--rose); }
+
+    .field { display: grid; gap: 6px; }
+    .field label {
+      color: #40515a;
+      font-size: 0.82rem;
+      font-weight: 800;
+    }
+    textarea {
+      min-height: 105px;
+      padding: 9px;
+      resize: vertical;
+    }
+    .question-output { min-height: 92px; }
+
+    .refs, .relation-list, .question-log, .places-list {
+      display: grid;
+      gap: 7px;
+    }
+    .ref-link, .relation-card, .question-entry, .place-button {
+      padding: 8px 9px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--surface-soft);
+    }
+    .ref-top, .relation-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      align-items: baseline;
+    }
+    .ref-id, .relation-type { font-weight: 800; color: var(--ink); font-size: 0.88rem; }
+    .ref-lang, .relation-peer { color: var(--muted); font-size: 0.76rem; }
+    .ref-title, .relation-label-text { color: #40515a; font-size: 0.84rem; }
+
+    .place-button {
+      width: 100%;
+      text-align: left;
+      color: var(--ink);
+    }
+    .place-button:hover { border-color: var(--teal); background: var(--teal-soft); }
+
+    .tag-row, .question-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+    .tag-button {
+      min-height: 29px;
+      padding: 4px 8px;
+      border: 1px solid var(--line-strong);
+      border-radius: 999px;
+      background: #fff;
+      color: #40515a;
+      font-size: 0.82rem;
+    }
+    .tag-button:hover { border-color: var(--teal); color: var(--teal); }
+
+    .question-entry { display: grid; gap: 5px; }
+    .question-date { color: var(--muted); font-size: 0.74rem; }
+    .question-text {
+      margin: 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-size: 0.88rem;
+    }
+    .empty {
+      padding: 18px 10px;
+      color: var(--muted);
+      text-align: center;
+      font-size: 0.9rem;
+    }
+
+    .toast {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 50;
+      max-width: min(360px, calc(100vw - 36px));
+      padding: 10px 12px;
+      border-radius: var(--radius);
+      background: #172027;
+      color: #fff;
+      box-shadow: var(--shadow);
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: opacity 160ms ease, transform 160ms ease;
+      font-size: 0.9rem;
+    }
+    .toast.visible { opacity: 1; transform: translateY(0); }
+    .hidden { display: none !important; }
+
+    @media (max-width: 920px) {
+      body { overflow: hidden; }
+      .topbar-inner {
+        grid-template-columns: 1fr;
+        gap: 8px;
+        padding: 9px;
+      }
+      .subtitle { display: none; }
+      .toolbar-actions, .data-actions, .relation-filters { justify-content: flex-start; }
+      .data-actions {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        width: 100%;
+      }
+      .data-actions .button {
+        min-width: 0;
+        padding: 7px 6px;
+      }
+      .relation-filters {
+        overflow-x: auto;
+        flex-wrap: nowrap;
+        padding-bottom: 2px;
+      }
+      .workspace { grid-template-columns: 1fr; }
+      .detail-panel {
+        position: fixed;
+        z-index: 30;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        max-height: 72vh;
+        border-left: 0;
+        border-top: 1px solid var(--line);
+        border-radius: 14px 14px 0 0;
+        transform: translateY(calc(100% - 54px));
+        transition: transform 180ms ease;
+      }
+      .detail-panel.open { transform: translateY(0); }
+      .detail-inner { padding: 12px; }
+      .sheet-bar {
+        display: flex;
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        align-items: center;
+        justify-content: space-between;
+        min-height: 48px;
+        padding: 8px 12px;
+        border-bottom: 1px solid var(--line);
+        background: rgba(255, 255, 255, 0.96);
+        color: var(--muted);
+        font-size: 0.86rem;
+        font-weight: 800;
+      }
+      .sheet-close {
+        min-height: 32px;
+        padding: 4px 10px;
+        border: 1px solid var(--line-strong);
+        border-radius: 999px;
+        background: #fff;
+        color: var(--ink);
+      }
+      .map-hud {
+        left: 8px;
+        bottom: 62px;
+        max-width: calc(100% - 16px);
+      }
+      .legend-item { font-size: 0.72rem; }
+    }
+
+    @media (max-width: 520px) {
+      .search-row { grid-template-columns: 1fr auto; }
+      .search-row .button:nth-of-type(2) { display: none; }
+      .data-actions .button {
+        font-size: 0.82rem;
+      }
+      .filter-chip { font-size: 0.74rem; }
+      .detail-title { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div>
+          <h1>EBTs概念地図</h1>
+          <p class="subtitle">苦の観察・発生・縁起・実践・止滅を、分類表ではなく関係性として眺める。</p>
+        </div>
+        <div class="search-box">
+          <div class="search-row">
+            <input id="searchInput" type="search" autocomplete="off" list="conceptSuggestions" placeholder="用語・パーリ語・経番号で検索">
+            <button id="searchButton" class="button primary" type="button">移動</button>
+            <button id="fitButton" class="button" type="button">全体表示</button>
+          </div>
+          <datalist id="conceptSuggestions"></datalist>
+          <div id="relationFilters" class="relation-filters" aria-label="関係線フィルター"></div>
+        </div>
+        <div class="data-actions">
+          <button id="exportButton" class="button" type="button">書き出し</button>
+          <button id="importButton" class="button" type="button">読み込み</button>
+          <button id="resetButton" class="button danger" type="button">初期化</button>
+          <input id="importFile" class="hidden" type="file" accept="application/json">
+        </div>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="map-stage">
+        <svg id="mapSvg" class="map-svg" viewBox="0 0 1200 760" role="img" aria-label="EBTs概念関係地図">
+          <defs>
+            <marker id="arrow-composition" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+              <path d="M0,0 L8,4 L0,8 Z" fill="#6a3fb1"></path>
+            </marker>
+            <marker id="arrow-condition" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+              <path d="M0,0 L8,4 L0,8 Z" fill="#3157b7"></path>
+            </marker>
+            <marker id="arrow-observation" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+              <path d="M0,0 L8,4 L0,8 Z" fill="#0f766e"></path>
+            </marker>
+            <marker id="arrow-arising" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+              <path d="M0,0 L8,4 L0,8 Z" fill="#a15c07"></path>
+            </marker>
+            <marker id="arrow-cessation" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+              <path d="M0,0 L8,4 L0,8 Z" fill="#a4344f"></path>
+            </marker>
+            <marker id="arrow-practice" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+              <path d="M0,0 L8,4 L0,8 Z" fill="#247245"></path>
+            </marker>
+            <marker id="arrow-attainment" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+              <path d="M0,0 L8,4 L0,8 Z" fill="#46525c"></path>
+            </marker>
+          </defs>
+          <g id="viewport">
+            <g id="clusterLayer"></g>
+            <g id="relationLayer"></g>
+            <g id="labelLayer"></g>
+            <g id="nodeLayer"></g>
+          </g>
+        </svg>
+        <div id="legend" class="map-hud"></div>
+      </section>
+
+      <aside id="detailPanel" class="detail-panel" aria-live="polite">
+        <div id="detailRoot" class="detail-inner"></div>
+      </aside>
+    </main>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = "ebtConceptMap.v1";
+      const EXPORT_NAME = "ebt-learning-backup.json";
+      const STATUSES = ["未確認", "曖昧", "把握", "要再検討"];
+      const RELATION_TYPES = {
+        composition: { label: "構成", color: "#6a3fb1", marker: "arrow-composition", dash: "" },
+        condition: { label: "条件", color: "#3157b7", marker: "arrow-condition", dash: "" },
+        observation: { label: "観察", color: "#0f766e", marker: "arrow-observation", dash: "7 5" },
+        arising: { label: "発生", color: "#a15c07", marker: "arrow-arising", dash: "" },
+        cessation: { label: "止滅", color: "#a4344f", marker: "arrow-cessation", dash: "9 5" },
+        practice: { label: "実践", color: "#247245", marker: "arrow-practice", dash: "" },
+        attainment: { label: "到達", color: "#46525c", marker: "arrow-attainment", dash: "3 5" }
+      };
+
+      const sc = (ref, title, translator = "sujato", lang = "英訳") => ({
+        ref,
+        title,
+        lang,
+        url: `https://suttacentral.net/${ref.toLowerCase().replace(/\s+/g, "")}/en/${translator}`
+      });
+      const c = (id, term, pali, memo, refs, related = []) => ({ id, term, pali, memo, refs, related });
+      const n = (nodeId, conceptId, x, y, cluster, importance = 1, duplicateLabel = "") =>
+        ({ nodeId, conceptId, x, y, cluster, importance, duplicateLabel });
+      const r = (from, to, type, label) => ({ fromNodeId: from, toNodeId: to, type, label });
+
+      const concepts = [
+        c("fourTruths", "四聖諦", "チャッターリ・アリヤサッチャーニ", "苦・集・滅・道を学習の背骨にする。", [sc("SN 56.11", "初転法輪"), sc("MN 141", "諦の分析")], ["dukkhaTruth", "originTruth", "cessationTruth", "pathTruth"]),
+        c("dukkhaTruth", "苦諦", "ドゥッカ・アリヤサッチャ", "苦として知るべきものの範囲を示す。", [sc("SN 56.11", "初転法輪"), sc("MN 141", "諦の分析")], ["fiveClingingAggregates", "impermanence", "notSelf"]),
+        c("originTruth", "集諦", "サムダヤ・アリヤサッチャ", "苦の発生要因を渇愛として示す。", [sc("SN 56.11", "初転法輪"), sc("MN 141", "諦の分析")], ["craving", "dependentOrigination"]),
+        c("cessationTruth", "滅諦", "ニローダ・アリヤサッチャ", "苦の止滅可能性を示す。", [sc("SN 56.11", "初転法輪"), sc("MN 141", "諦の分析")], ["cessationOfCraving", "nibbana", "liberation"]),
+        c("pathTruth", "道諦", "マッガ・アリヤサッチャ", "苦の止滅へ向かう実践を示す。", [sc("SN 56.11", "初転法輪"), sc("SN 45.8", "道の分析")], ["nobleEightfoldPath", "virtue", "concentration", "wisdom"]),
+        c("birth", "生", "ジャーティ", "苦諦と十二縁起の双方で扱われる。", [sc("SN 56.11", "初転法輪"), sc("SN 12.2", "縁起の分析")], ["agingDeath", "dukkhaTruth"]),
+        c("aging", "老", "ジャラー", "苦諦の具体項目として挙げられる。", [sc("SN 56.11", "初転法輪"), sc("MN 141", "諦の分析")], ["agingDeath", "death"]),
+        c("illness", "病", "ビャーディ", "苦諦の具体項目として挙げられる。", [sc("SN 56.11", "初転法輪"), sc("MN 141", "諦の分析")], ["dukkhaTruth"]),
+        c("death", "死", "マラナ", "苦諦と十二縁起の末尾で扱われる。", [sc("SN 56.11", "初転法輪"), sc("SN 12.2", "縁起の分析")], ["agingDeath", "birth"]),
+        c("sorrow", "憂悲苦悩", "ソーカ・パリデーヴァ・ドゥッカ・ドーマナッサ・ウパーヤーサ", "苦諦の心理的苦の列挙にあたる。", [sc("SN 56.11", "初転法輪"), sc("MN 141", "諦の分析")], ["dukkhaTruth", "feeling"]),
+        c("associationUnliked", "怨憎会苦", "アッピエーヒ・サンパヨーガ", "好ましくないものとの結合として示される。", [sc("SN 56.11", "初転法輪"), sc("MN 141", "諦の分析")], ["dukkhaTruth", "feeling"]),
+        c("separationLiked", "愛別離苦", "ピエーヒ・ヴィッパヨーガ", "好ましいものとの分離として示される。", [sc("SN 56.11", "初転法輪"), sc("MN 141", "諦の分析")], ["dukkhaTruth", "craving"]),
+        c("notGettingWanted", "求不得苦", "ヤンピッチャン・ナ・ラバティ", "求めても得られないこととして示される。", [sc("SN 56.11", "初転法輪"), sc("MN 141", "諦の分析")], ["dukkhaTruth", "craving"]),
+        c("fiveClingingAggregates", "五取蘊", "パンチュパーダーナッカンダ", "苦を要約する対象として示される。", [sc("SN 56.11", "初転法輪"), sc("SN 22.48", "蘊")], ["fiveAggregates", "clinging", "notSelf"]),
+        c("craving", "渇愛", "タンハー", "集諦の中心語で、十二縁起にも現れる。", [sc("SN 56.11", "初転法輪"), sc("SN 12.2", "縁起の分析")], ["feeling", "clinging", "cessationOfCraving"]),
+        c("sensualCraving", "欲愛", "カーマタンハー", "渇愛の三分類の一つ。", [sc("SN 56.11", "初転法輪"), sc("MN 141", "諦の分析")], ["craving", "feeling"]),
+        c("becomingCraving", "有愛", "バヴァタンハー", "渇愛の三分類の一つ。", [sc("SN 56.11", "初転法輪"), sc("MN 141", "諦の分析")], ["craving", "becoming"]),
+        c("nonBecomingCraving", "無有愛", "ヴィバヴァタンハー", "渇愛の三分類の一つ。", [sc("SN 56.11", "初転法輪"), sc("MN 141", "諦の分析")], ["craving", "becoming"]),
+        c("cessationOfCraving", "渇愛滅", "タンハーニローダ", "滅諦の中心表現として扱う。", [sc("SN 56.11", "初転法輪"), sc("SN 12.2", "縁起の分析")], ["craving", "cessationTruth", "nibbana"]),
+        c("dispassion", "離貪", "ヴィラーガ", "渇愛の薄れと止滅に関わる語。", [sc("SN 56.11", "初転法輪"), sc("SN 22.59", "無我相")], ["cessationOfCraving", "liberation"]),
+        c("nobleEightfoldPath", "八正道", "アリヤ・アッタンギカ・マッガ", "道諦の内容として示される八支。", [sc("SN 56.11", "初転法輪"), sc("SN 45.8", "道の分析")], ["rightView", "rightMindfulness", "rightConcentration"]),
+        c("rightView", "正見", "サンマーディッティ", "八正道の一支分で、四聖諦理解と関わる。", [sc("SN 45.8", "道の分析"), sc("MN 117", "大四十経"), sc("MN 9", "正見")], ["fourTruths", "wisdom", "dependentOrigination"]),
+        c("rightIntention", "正思惟", "サンマーサンカッパ", "八正道の一支分。", [sc("SN 45.8", "道の分析"), sc("MN 117", "大四十経")], ["rightView", "craving"]),
+        c("rightSpeech", "正語", "サンマーヴァーチャー", "八正道の一支分。", [sc("SN 45.8", "道の分析"), sc("MN 117", "大四十経")], ["virtue", "rightAction"]),
+        c("rightAction", "正業", "サンマーカンマンタ", "八正道の一支分。", [sc("SN 45.8", "道の分析"), sc("MN 117", "大四十経")], ["virtue", "kamma"]),
+        c("rightLivelihood", "正命", "サンマーアージーヴァ", "八正道の一支分。", [sc("SN 45.8", "道の分析"), sc("MN 117", "大四十経")], ["virtue", "rightAction"]),
+        c("rightEffort", "正精進", "サンマーヴァーヤーマ", "八正道の一支分。", [sc("SN 45.8", "道の分析"), sc("MN 117", "大四十経")], ["rightMindfulness", "nobleEightfoldPath"]),
+        c("rightMindfulness", "正念", "サンマーサティ", "八正道の一支分。", [sc("SN 45.8", "道の分析"), sc("MN 10", "念処")], ["satipatthana", "rightConcentration"]),
+        c("rightConcentration", "正定", "サンマーサマーディ", "八正道の一支分。", [sc("SN 45.8", "道の分析"), sc("MN 117", "大四十経")], ["jhana", "concentration"]),
+        c("dependentOrigination", "縁起", "パティッチャサムッパーダ", "苦の発生と止滅を条件関係で見る語。", [sc("SN 12.1", "縁起"), sc("SN 12.2", "縁起の分析"), sc("SN 12.20", "条件")], ["specificConditionality", "ignorance", "craving", "cessationOfCraving"]),
+        c("specificConditionality", "此縁性", "イダッパッチャヤター", "これがあるときこれがある、という条件性。", [sc("SN 12.20", "条件"), sc("SN 12.1", "縁起")], ["dependentOrigination"]),
+        c("ignorance", "無明", "アヴィッジャー", "十二縁起の起点として置かれる。", [sc("SN 12.2", "縁起の分析"), sc("MN 9", "正見")], ["dependentOrigination", "formations", "delusion"]),
+        c("formations", "行", "サンカーラ", "十二縁起の支であり、五蘊の一つでもある。", [sc("SN 12.2", "縁起の分析"), sc("SN 22.48", "蘊")], ["ignorance", "consciousness", "fiveAggregates"]),
+        c("consciousness", "識", "ヴィンニャーナ", "十二縁起の支であり、五蘊の一つでもある。", [sc("SN 12.2", "縁起の分析"), sc("SN 22.48", "蘊")], ["nameAndForm", "sixSenseBases", "fiveAggregates"]),
+        c("nameAndForm", "名色", "ナーマルーパ", "十二縁起で識や六処と結びつく語。", [sc("SN 12.2", "縁起の分析"), sc("SN 12.67", "葦束")], ["consciousness", "sixSenseBases"]),
+        c("sixSenseBases", "六処", "サラーヤタナ", "感官と対象の場として苦の発生を観る語。", [sc("SN 12.2", "縁起の分析"), sc("SN 35.23", "一切")], ["contact", "all"]),
+        c("contact", "触", "パッサ", "六処を条件として受へつながる語。", [sc("SN 12.2", "縁起の分析"), sc("SN 35.93", "二つのもの")], ["sixSenseBases", "feeling"]),
+        c("feeling", "受", "ヴェーダナー", "触を条件として生じ、渇愛へつながる語。", [sc("SN 12.2", "縁起の分析"), sc("AN 6.63", "貫通")], ["contact", "craving", "fiveAggregates"]),
+        c("clinging", "取", "ウパーダーナ", "渇愛を条件として生じる把握。", [sc("SN 12.2", "縁起の分析"), sc("SN 22.48", "蘊")], ["craving", "becoming", "fiveClingingAggregates"]),
+        c("becoming", "有", "バヴァ", "取を条件として生じる十二縁起の支。", [sc("SN 12.2", "縁起の分析"), sc("SN 56.11", "初転法輪")], ["clinging", "birth", "becomingCraving"]),
+        c("agingDeath", "老死", "ジャラー・マラナ", "十二縁起の末尾に置かれる老いと死。", [sc("SN 12.2", "縁起の分析"), sc("SN 56.11", "初転法輪")], ["birth", "sorrow"]),
+        c("fiveAggregates", "五蘊", "パンチャッカンダ", "経験を色・受・想・行・識で見る枠組み。", [sc("SN 22.48", "蘊"), sc("SN 22.59", "無我相")], ["fiveClingingAggregates", "formAgg", "feeling", "perceptionAgg", "formations", "consciousness"]),
+        c("formAgg", "色", "ルーパ", "五蘊の一つ。", [sc("SN 22.48", "蘊"), sc("SN 22.59", "無我相")], ["fiveAggregates", "impermanence", "notSelf"]),
+        c("perceptionAgg", "想", "サンニャー", "五蘊の一つ。", [sc("SN 22.48", "蘊"), sc("AN 6.63", "貫通")], ["fiveAggregates", "feeling"]),
+        c("impermanence", "無常", "アニッチャ", "蘊などを観るときに頻出する特相。", [sc("SN 22.45", "無常"), sc("SN 22.15", "無常なるもの")], ["fiveAggregates", "notSelf", "dispassion"]),
+        c("notSelf", "無我", "アナッター", "我とみなすことの不適切さを示す語。", [sc("SN 22.59", "無我相"), sc("SN 22.15", "無常なるもの")], ["fiveAggregates", "impermanence", "rightView"]),
+        c("all", "一切", "サッバ", "六内外処として範囲づけられる語。", [sc("SN 35.23", "一切"), sc("SN 35.28", "燃えている")], ["sixSenseBases", "contact", "feeling"]),
+        c("kamma", "業", "カンマ", "意図を伴う行為として扱われる。", [sc("AN 6.63", "貫通"), sc("MN 135", "小業分別")], ["intention", "rightAction", "virtue"]),
+        c("intention", "思", "チェータナー", "業の定義に関わる意図。", [sc("AN 6.63", "貫通")], ["kamma", "formations"]),
+        c("taints", "漏", "アーサヴァ", "断たれるべき汚れとして扱われる。", [sc("MN 2", "一切漏"), sc("MN 9", "正見")], ["greed", "delusion", "liberation"]),
+        c("greed", "貪", "ローバ", "不善根として扱われる根本的汚れ。", [sc("AN 3.69", "不善根"), sc("AN 6.63", "貫通")], ["nibbana", "craving", "taints"]),
+        c("hatred", "瞋", "ドーサ", "不善根として扱われる根本的汚れ。", [sc("AN 3.69", "不善根"), sc("AN 6.63", "貫通")], ["nibbana", "taints"]),
+        c("delusion", "痴", "モーハ", "不善根として扱われる根本的汚れ。", [sc("AN 3.69", "不善根"), sc("MN 9", "正見")], ["ignorance", "nibbana", "taints"]),
+        c("satipatthana", "四念処", "チャッターリ・サティパッターナ", "正念の詳細な修習枠として扱う。", [sc("MN 10", "念処"), sc("DN 22", "大念処")], ["rightMindfulness", "feeling", "fiveAggregates"]),
+        c("jhana", "禅那", "ジャーナ", "正定の定義で四段階として示される。", [sc("SN 45.8", "道の分析"), sc("MN 39", "馬邑大経")], ["rightConcentration", "concentration"]),
+        c("nibbana", "涅槃", "ニッバーナ", "貪・瞋・痴の滅尽として示される到達点。", [sc("SN 43.12", "無為"), sc("SN 43.1", "無為への道")], ["cessationTruth", "greed", "hatred", "delusion", "liberation"]),
+        c("liberation", "解脱", "ヴィムッティ", "見て離貪する流れの結果として扱われる。", [sc("SN 22.59", "無我相"), sc("MN 29", "心材喩")], ["dispassion", "nibbana", "taints"]),
+        c("virtue", "戒", "シーラ", "道の倫理面を束ねる実践語。", [sc("SN 45.8", "道の分析"), sc("MN 117", "大四十経")], ["rightSpeech", "rightAction", "rightLivelihood"]),
+        c("concentration", "定", "サマーディ", "道の心の統一に関わる実践語。", [sc("SN 45.8", "道の分析"), sc("SN 56.1", "定")], ["rightConcentration", "jhana", "wisdom"]),
+        c("wisdom", "慧", "パンニャー", "正見や四聖諦理解に関わる実践語。", [sc("MN 9", "正見"), sc("MN 117", "大四十経")], ["rightView", "fourTruths", "dependentOrigination"])
+      ];
+
+      const clusterShapes = [
+        { id: "truths", title: "四聖諦", x: 74, y: 46, w: 346, h: 248 },
+        { id: "observe", title: "苦の観察", x: 48, y: 342, w: 370, h: 298 },
+        { id: "arise", title: "苦の発生", x: 444, y: 76, w: 338, h: 250 },
+        { id: "dependent", title: "縁起", x: 410, y: 374, w: 374, h: 278 },
+        { id: "practice", title: "実践", x: 812, y: 76, w: 336, h: 292 },
+        { id: "release", title: "止滅・解脱", x: 806, y: 422, w: 346, h: 222 }
+      ];
+
+      const mapNodes = [
+        n("fourTruths-main", "fourTruths", 228, 82, "truths", 3),
+        n("dukkhaTruth-main", "dukkhaTruth", 120, 158, "truths", 2),
+        n("originTruth-main", "originTruth", 228, 158, "truths", 2),
+        n("cessationTruth-main", "cessationTruth", 336, 158, "truths", 2),
+        n("pathTruth-main", "pathTruth", 228, 240, "truths", 2),
+
+        n("fiveClingingAggregates-main", "fiveClingingAggregates", 116, 392, "observe", 2),
+        n("fiveAggregates-observe", "fiveAggregates", 250, 392, "observe", 2, "観察"),
+        n("formAgg-main", "formAgg", 86, 486, "observe", 1),
+        n("feeling-aggregate", "feeling", 170, 488, "observe", 1, "五蘊"),
+        n("perceptionAgg-main", "perceptionAgg", 250, 488, "observe", 1),
+        n("formations-aggregate", "formations", 328, 488, "observe", 1, "五蘊"),
+        n("consciousness-aggregate", "consciousness", 250, 578, "observe", 1, "五蘊"),
+        n("impermanence-main", "impermanence", 94, 588, "observe", 2),
+        n("notSelf-main", "notSelf", 370, 588, "observe", 2),
+        n("sixSenseBases-observe", "sixSenseBases", 360, 416, "observe", 1, "観察"),
+        n("all-main", "all", 360, 516, "observe", 1),
+
+        n("craving-origin", "craving", 520, 118, "arise", 3, "集諦"),
+        n("sensualCraving-main", "sensualCraving", 456, 218, "arise", 1),
+        n("becomingCraving-main", "becomingCraving", 556, 218, "arise", 1),
+        n("nonBecomingCraving-main", "nonBecomingCraving", 662, 218, "arise", 1),
+        n("clinging-arise", "clinging", 640, 118, "arise", 2, "発生"),
+        n("becoming-arise", "becoming", 734, 184, "arise", 1, "発生"),
+        n("kamma-main", "kamma", 548, 300, "arise", 1),
+        n("intention-main", "intention", 666, 300, "arise", 1),
+
+        n("dependent-main", "dependentOrigination", 592, 396, "dependent", 3),
+        n("specificConditionality-main", "specificConditionality", 476, 424, "dependent", 1),
+        n("ignorance-main", "ignorance", 454, 512, "dependent", 2),
+        n("formations-chain", "formations", 538, 512, "dependent", 1, "縁起"),
+        n("consciousness-chain", "consciousness", 622, 512, "dependent", 1, "縁起"),
+        n("nameAndForm-main", "nameAndForm", 706, 512, "dependent", 1),
+        n("sixSenseBases-chain", "sixSenseBases", 454, 598, "dependent", 1, "縁起"),
+        n("contact-main", "contact", 538, 598, "dependent", 1),
+        n("feeling-chain", "feeling", 622, 598, "dependent", 1, "縁起"),
+        n("craving-chain", "craving", 706, 598, "dependent", 2, "縁起"),
+        n("clinging-chain", "clinging", 774, 558, "dependent", 1, "縁起"),
+        n("becoming-chain", "becoming", 774, 478, "dependent", 1, "縁起"),
+        n("birth-main", "birth", 690, 434, "dependent", 1),
+        n("agingDeath-main", "agingDeath", 774, 632, "dependent", 1),
+
+        n("nobleEightfoldPath-main", "nobleEightfoldPath", 970, 110, "practice", 3),
+        n("rightView-main", "rightView", 848, 178, "practice", 1),
+        n("rightIntention-main", "rightIntention", 922, 206, "practice", 1),
+        n("rightSpeech-main", "rightSpeech", 1020, 206, "practice", 1),
+        n("rightAction-main", "rightAction", 1092, 178, "practice", 1),
+        n("rightLivelihood-main", "rightLivelihood", 1092, 280, "practice", 1),
+        n("rightEffort-main", "rightEffort", 1020, 318, "practice", 1),
+        n("rightMindfulness-path", "rightMindfulness", 922, 318, "practice", 1, "八正道"),
+        n("rightConcentration-main", "rightConcentration", 848, 280, "practice", 1),
+        n("virtue-main", "virtue", 928, 376, "practice", 1),
+        n("concentration-main", "concentration", 1036, 376, "practice", 1),
+        n("wisdom-main", "wisdom", 812, 376, "practice", 1),
+        n("satipatthana-main", "satipatthana", 988, 468, "practice", 2),
+        n("rightMindfulness-sati", "rightMindfulness", 1096, 468, "practice", 1, "念処"),
+        n("jhana-main", "jhana", 1096, 374, "practice", 1),
+
+        n("cessationOfCraving-main", "cessationOfCraving", 856, 530, "release", 2),
+        n("craving-cessation", "craving", 856, 626, "release", 1, "滅諦"),
+        n("dispassion-main", "dispassion", 960, 590, "release", 2),
+        n("liberation-main", "liberation", 1056, 530, "release", 2),
+        n("nibbana-main", "nibbana", 1058, 626, "release", 3),
+        n("greed-main", "greed", 942, 500, "release", 1),
+        n("hatred-main", "hatred", 1012, 500, "release", 1),
+        n("delusion-main", "delusion", 1082, 500, "release", 1),
+        n("taints-main", "taints", 1124, 584, "release", 1)
+      ];
+
+      const relations = [
+        r("fourTruths-main", "dukkhaTruth-main", "composition", "四聖諦の一つ"),
+        r("fourTruths-main", "originTruth-main", "composition", "四聖諦の一つ"),
+        r("fourTruths-main", "cessationTruth-main", "composition", "四聖諦の一つ"),
+        r("fourTruths-main", "pathTruth-main", "composition", "四聖諦の一つ"),
+        r("dukkhaTruth-main", "fiveClingingAggregates-main", "observation", "苦の要約"),
+        r("originTruth-main", "craving-origin", "arising", "苦の発生要因"),
+        r("cessationTruth-main", "cessationOfCraving-main", "cessation", "渇愛の止滅"),
+        r("pathTruth-main", "nobleEightfoldPath-main", "practice", "道諦の内容"),
+
+        r("fiveClingingAggregates-main", "fiveAggregates-observe", "composition", "取を伴う蘊"),
+        r("fiveAggregates-observe", "formAgg-main", "composition", "蘊"),
+        r("fiveAggregates-observe", "feeling-aggregate", "composition", "蘊"),
+        r("fiveAggregates-observe", "perceptionAgg-main", "composition", "蘊"),
+        r("fiveAggregates-observe", "formations-aggregate", "composition", "蘊"),
+        r("fiveAggregates-observe", "consciousness-aggregate", "composition", "蘊"),
+        r("fiveAggregates-observe", "impermanence-main", "observation", "無常として観る"),
+        r("fiveAggregates-observe", "notSelf-main", "observation", "無我として観る"),
+        r("sixSenseBases-observe", "all-main", "composition", "一切の範囲"),
+        r("sixSenseBases-observe", "contact-main", "condition", "触へ"),
+        r("impermanence-main", "dispassion-main", "observation", "厭離・離貪へ"),
+        r("notSelf-main", "dispassion-main", "observation", "我執を離れる"),
+
+        r("craving-origin", "sensualCraving-main", "composition", "三渇愛"),
+        r("craving-origin", "becomingCraving-main", "composition", "三渇愛"),
+        r("craving-origin", "nonBecomingCraving-main", "composition", "三渇愛"),
+        r("craving-origin", "clinging-arise", "arising", "渇愛から取へ"),
+        r("clinging-arise", "becoming-arise", "arising", "取から有へ"),
+        r("kamma-main", "intention-main", "composition", "意図が業"),
+        r("rightAction-main", "kamma-main", "practice", "行為を整える"),
+
+        r("dependent-main", "specificConditionality-main", "composition", "条件性"),
+        r("dependent-main", "ignorance-main", "condition", "十二縁起"),
+        r("ignorance-main", "formations-chain", "condition", "無明を条件に行"),
+        r("formations-chain", "consciousness-chain", "condition", "行を条件に識"),
+        r("consciousness-chain", "nameAndForm-main", "condition", "識を条件に名色"),
+        r("nameAndForm-main", "sixSenseBases-chain", "condition", "名色を条件に六処"),
+        r("sixSenseBases-chain", "contact-main", "condition", "六処を条件に触"),
+        r("contact-main", "feeling-chain", "condition", "触を条件に受"),
+        r("feeling-chain", "craving-chain", "arising", "受を条件に渇愛"),
+        r("craving-chain", "clinging-chain", "arising", "渇愛を条件に取"),
+        r("clinging-chain", "becoming-chain", "arising", "取を条件に有"),
+        r("becoming-chain", "birth-main", "arising", "有を条件に生"),
+        r("birth-main", "agingDeath-main", "arising", "生を条件に老死"),
+        r("craving-chain", "craving-origin", "arising", "集諦と接続"),
+        r("feeling-chain", "feeling-aggregate", "observation", "五蘊にも現れる"),
+        r("consciousness-chain", "consciousness-aggregate", "observation", "五蘊にも現れる"),
+
+        r("nobleEightfoldPath-main", "rightView-main", "composition", "八正道"),
+        r("nobleEightfoldPath-main", "rightIntention-main", "composition", "八正道"),
+        r("nobleEightfoldPath-main", "rightSpeech-main", "composition", "八正道"),
+        r("nobleEightfoldPath-main", "rightAction-main", "composition", "八正道"),
+        r("nobleEightfoldPath-main", "rightLivelihood-main", "composition", "八正道"),
+        r("nobleEightfoldPath-main", "rightEffort-main", "composition", "八正道"),
+        r("nobleEightfoldPath-main", "rightMindfulness-path", "composition", "八正道"),
+        r("nobleEightfoldPath-main", "rightConcentration-main", "composition", "八正道"),
+        r("rightView-main", "fourTruths-main", "practice", "四聖諦を知る"),
+        r("rightView-main", "dependent-main", "practice", "条件関係を見る"),
+        r("rightSpeech-main", "virtue-main", "composition", "戒"),
+        r("rightAction-main", "virtue-main", "composition", "戒"),
+        r("rightLivelihood-main", "virtue-main", "composition", "戒"),
+        r("rightMindfulness-path", "satipatthana-main", "practice", "念処へ展開"),
+        r("rightMindfulness-path", "rightMindfulness-sati", "practice", "同じ概念"),
+        r("satipatthana-main", "feeling-aggregate", "observation", "受を観る"),
+        r("satipatthana-main", "fiveAggregates-observe", "observation", "法を観る"),
+        r("rightConcentration-main", "concentration-main", "composition", "定"),
+        r("rightConcentration-main", "jhana-main", "practice", "禅那"),
+        r("rightView-main", "wisdom-main", "composition", "慧"),
+
+        r("craving-cessation", "cessationOfCraving-main", "cessation", "渇愛の止滅"),
+        r("cessationOfCraving-main", "cessationTruth-main", "cessation", "滅諦と接続"),
+        r("craving-origin", "craving-cessation", "cessation", "止滅対象"),
+        r("cessationOfCraving-main", "dispassion-main", "cessation", "離貪へ"),
+        r("dispassion-main", "liberation-main", "attainment", "解脱へ"),
+        r("liberation-main", "nibbana-main", "attainment", "到達点"),
+        r("greed-main", "nibbana-main", "cessation", "滅尽"),
+        r("hatred-main", "nibbana-main", "cessation", "滅尽"),
+        r("delusion-main", "nibbana-main", "cessation", "滅尽"),
+        r("taints-main", "liberation-main", "cessation", "漏尽"),
+        r("delusion-main", "ignorance-main", "condition", "無明と近い")
+      ];
+
+      const byId = new Map(concepts.map((concept) => [concept.id, concept]));
+      const nodeById = new Map(mapNodes.map((node) => [node.nodeId, node]));
+      const nodesByConcept = new Map();
+      for (const node of mapNodes) {
+        if (!nodesByConcept.has(node.conceptId)) nodesByConcept.set(node.conceptId, []);
+        nodesByConcept.get(node.conceptId).push(node);
+      }
+
+      let appState = loadState();
+      let selectedConceptId = appState.selectedId && byId.has(appState.selectedId) ? appState.selectedId : "fourTruths";
+      let selectedNodeId = firstNodeForConcept(selectedConceptId)?.nodeId || "fourTruths-main";
+      let activeRelationTypes = new Set(Object.keys(RELATION_TYPES));
+      let transform = { x: 0, y: 18, scale: window.matchMedia("(max-width: 920px)").matches ? 1.02 : 1.0 };
+      let searchText = "";
+      let isPanning = false;
+      let panStart = null;
+      let activePointers = new Map();
+      let pinchStart = null;
+      let toastTimer = null;
+
+      const el = {
+        svg: document.getElementById("mapSvg"),
+        viewport: document.getElementById("viewport"),
+        clusterLayer: document.getElementById("clusterLayer"),
+        relationLayer: document.getElementById("relationLayer"),
+        labelLayer: document.getElementById("labelLayer"),
+        nodeLayer: document.getElementById("nodeLayer"),
+        legend: document.getElementById("legend"),
+        relationFilters: document.getElementById("relationFilters"),
+        searchInput: document.getElementById("searchInput"),
+        searchButton: document.getElementById("searchButton"),
+        fitButton: document.getElementById("fitButton"),
+        exportButton: document.getElementById("exportButton"),
+        importButton: document.getElementById("importButton"),
+        resetButton: document.getElementById("resetButton"),
+        importFile: document.getElementById("importFile"),
+        detailPanel: document.getElementById("detailPanel"),
+        detailRoot: document.getElementById("detailRoot"),
+        suggestions: document.getElementById("conceptSuggestions"),
+        toast: document.getElementById("toast")
+      };
+
+      bindEvents();
+      renderStaticControls();
+      renderAll();
+
+      function bindEvents() {
+        el.svg.addEventListener("wheel", onWheel, { passive: false });
+        el.svg.addEventListener("pointerdown", onPointerDown);
+        el.svg.addEventListener("pointermove", onPointerMove);
+        el.svg.addEventListener("pointerup", onPointerUp);
+        el.svg.addEventListener("pointerleave", onPointerUp);
+        el.searchInput.addEventListener("input", (event) => { searchText = event.target.value.trim(); });
+        el.searchButton.addEventListener("click", searchAndSelect);
+        el.searchInput.addEventListener("keydown", (event) => { if (event.key === "Enter") searchAndSelect(); });
+        el.fitButton.addEventListener("click", fitMap);
+        el.relationFilters.addEventListener("change", (event) => {
+          const input = event.target.closest("input[data-relation]");
+          if (!input) return;
+          if (input.checked) activeRelationTypes.add(input.dataset.relation);
+          else activeRelationTypes.delete(input.dataset.relation);
+          renderMap();
+        });
+        el.exportButton.addEventListener("click", exportData);
+        el.importButton.addEventListener("click", () => el.importFile.click());
+        el.importFile.addEventListener("change", importData);
+        el.resetButton.addEventListener("click", resetLearningData);
+
+        document.addEventListener("click", (event) => {
+          const nodeButton = event.target.closest("[data-node-id]");
+          if (nodeButton) {
+            selectNode(nodeButton.dataset.nodeId, true);
+            return;
+          }
+          if (event.target.closest("#closeSheetButton")) {
+            el.detailPanel.classList.remove("open");
+            return;
+          }
+          const place = event.target.closest("[data-place-node]");
+          if (place) {
+            selectNode(place.dataset.placeNode, true);
+            return;
+          }
+          const selectConcept = event.target.closest("[data-select-concept]");
+          if (selectConcept) {
+            selectConceptById(selectConcept.dataset.selectConcept, true);
+            return;
+          }
+          if (event.target.closest("#generateQuestionButton")) {
+            generateQuestion();
+            return;
+          }
+          if (event.target.closest("#copyQuestionButton")) {
+            copyGeneratedQuestion();
+            return;
+          }
+          if (event.target.closest("#saveQuestionButton")) {
+            saveQuestionLog();
+            return;
+          }
+          const deleteQuestion = event.target.closest("[data-delete-question]");
+          if (deleteQuestion) {
+            deleteQuestionLog(Number(deleteQuestion.dataset.deleteQuestion));
+          }
+        });
+
+        document.addEventListener("change", (event) => {
+          if (event.target.id === "conceptStatus") setStatus(selectedConceptId, event.target.value);
+        });
+        document.addEventListener("input", (event) => {
+          if (event.target.id === "conceptNote") {
+            appState.notes[selectedConceptId] = event.target.value;
+            saveState();
+          }
+        });
+      }
+
+      function renderStaticControls() {
+        el.relationFilters.innerHTML = Object.entries(RELATION_TYPES).map(([key, meta]) => `
+          <label class="filter-chip">
+            <input type="checkbox" data-relation="${key}" checked>
+            <span style="color:${meta.color};font-weight:800">${meta.label}</span>
+          </label>
+        `).join("");
+        el.legend.innerHTML = Object.entries(RELATION_TYPES).map(([key, meta]) => `
+          <span class="legend-item"><span class="legend-line" style="background:${meta.color}"></span>${meta.label}</span>
+        `).join("");
+        el.suggestions.innerHTML = concepts.map((concept) =>
+          `<option value="${escapeAttr(concept.term)}">${escapeHtml(concept.pali)}</option>`
+        ).join("");
+      }
+
+      function renderAll() {
+        renderMap();
+        renderDetail();
+        applyTransform();
+      }
+
+      function renderMap() {
+        const connected = connectedNodeIds(selectedNodeId);
+        const selectedRelationIds = new Set(relations
+          .filter((rel) => rel.fromNodeId === selectedNodeId || rel.toNodeId === selectedNodeId)
+          .map(relationKey));
+        const selectedConceptNodes = new Set((nodesByConcept.get(selectedConceptId) || []).map((node) => node.nodeId));
+
+        el.clusterLayer.innerHTML = clusterShapes.map((shape) => `
+          <g>
+            <rect class="cluster-label" x="${shape.x}" y="${shape.y}" width="${shape.w}" height="${shape.h}" rx="22"></rect>
+            <text class="cluster-title" x="${shape.x + 18}" y="${shape.y + 34}">${escapeHtml(shape.title)}</text>
+          </g>
+        `).join("");
+
+        el.relationLayer.innerHTML = relations.map((rel) => {
+          const from = nodeById.get(rel.fromNodeId);
+          const to = nodeById.get(rel.toNodeId);
+          const meta = RELATION_TYPES[rel.type];
+          if (!from || !to || !meta) return "";
+          const hidden = activeRelationTypes.has(rel.type) ? "" : " hidden";
+          const focused = selectedRelationIds.has(relationKey(rel));
+          const dimmed = selectedNodeId && !focused ? " dimmed" : "";
+          const path = curvedPath(from, to);
+          return `<path class="relation${focused ? " focused" : ""}${dimmed}${hidden}" d="${path}" stroke="${meta.color}" stroke-dasharray="${meta.dash}" marker-end="url(#${meta.marker})"></path>`;
+        }).join("");
+
+        el.labelLayer.innerHTML = relations.map((rel) => {
+          if (!(rel.fromNodeId === selectedNodeId || rel.toNodeId === selectedNodeId)) return "";
+          if (!activeRelationTypes.has(rel.type)) return "";
+          const from = nodeById.get(rel.fromNodeId);
+          const to = nodeById.get(rel.toNodeId);
+          if (!from || !to) return "";
+          return `<text class="relation-label" x="${(from.x + to.x) / 2}" y="${(from.y + to.y) / 2 - 8}">${escapeHtml(RELATION_TYPES[rel.type].label)}: ${escapeHtml(rel.label)}</text>`;
+        }).join("");
+
+        el.nodeLayer.innerHTML = mapNodes.map((node) => {
+          const concept = byId.get(node.conceptId);
+          if (!concept) return "";
+          const isSelected = node.nodeId === selectedNodeId;
+          const isSameConcept = selectedConceptNodes.has(node.nodeId);
+          const isConnected = connected.has(node.nodeId);
+          const dimmed = selectedNodeId && !isSelected && !isSameConcept && !isConnected ? " dimmed" : "";
+          const radius = node.importance === 3 ? 52 : node.importance === 2 ? 43 : 34;
+          const height = node.importance === 3 ? 48 : 40;
+          const width = Math.max(radius * 2, concept.term.length * 18 + 24);
+          const paliY = node.importance === 3 ? 18 : 16;
+          const dupText = node.duplicateLabel ? `<text class="dup" x="${node.x}" y="${node.y + height / 2 + 14}">${escapeHtml(node.duplicateLabel)}</text>` : "";
+          return `
+            <g class="node importance-${node.importance}${isSelected ? " selected" : ""}${isConnected ? " connected" : ""}${dimmed}" data-node-id="${escapeAttr(node.nodeId)}">
+              <rect class="bubble" x="${node.x - width / 2}" y="${node.y - height / 2}" width="${width}" height="${height}" rx="18"></rect>
+              <text class="term" x="${node.x}" y="${node.y + 5}">${escapeHtml(concept.term)}</text>
+              <text class="pali" x="${node.x}" y="${node.y + paliY}">${escapeHtml(shorten(concept.pali, 18))}</text>
+              ${dupText}
+            </g>
+          `;
+        }).join("");
+
+        el.svg.classList.toggle("zoomed", transform.scale > 1.05);
+      }
+
+      function renderDetail() {
+        const concept = byId.get(selectedConceptId);
+        if (!concept) {
+          el.detailRoot.innerHTML = `<div class="empty">概念を選択してください。</div>`;
+          return;
+        }
+        const statusOptions = STATUSES.map((status) =>
+          `<option value="${escapeAttr(status)}" ${getStatus(selectedConceptId) === status ? "selected" : ""}>${escapeHtml(status)}</option>`
+        ).join("");
+        const refs = concept.refs.map((item) => `
+          <a class="ref-link" href="${escapeAttr(item.url)}" target="_blank" rel="noopener noreferrer">
+            <span class="ref-top"><span class="ref-id">${escapeHtml(item.ref)}</span><span class="ref-lang">${escapeHtml(item.lang)}</span></span>
+            <span class="ref-title">${escapeHtml(item.title)}</span>
+          </a>
+        `).join("");
+        const nodePlaces = (nodesByConcept.get(selectedConceptId) || []).map((node) => `
+          <button class="place-button" type="button" data-place-node="${escapeAttr(node.nodeId)}">
+            ${escapeHtml(clusterName(node.cluster))}${node.duplicateLabel ? ` / ${escapeHtml(node.duplicateLabel)}` : ""}
+          </button>
+        `).join("");
+        const connectedRelations = relations
+          .filter((rel) => rel.fromNodeId === selectedNodeId || rel.toNodeId === selectedNodeId)
+          .map((rel) => {
+            const peerNode = nodeById.get(rel.fromNodeId === selectedNodeId ? rel.toNodeId : rel.fromNodeId);
+            const peer = peerNode ? byId.get(peerNode.conceptId) : null;
+            return `
+              <div class="relation-card">
+                <div class="relation-top">
+                  <span class="relation-type" style="color:${RELATION_TYPES[rel.type].color}">${escapeHtml(RELATION_TYPES[rel.type].label)}</span>
+                  <span class="relation-peer">${peer ? escapeHtml(peer.term) : ""}</span>
+                </div>
+                <div class="relation-label-text">${escapeHtml(rel.label)}</div>
+              </div>
+            `;
+          }).join("");
+        const related = concept.related.filter((id) => byId.has(id)).map((id) => {
+          const relatedConcept = byId.get(id);
+          return `<button class="tag-button" type="button" data-select-concept="${escapeAttr(id)}">${escapeHtml(relatedConcept.term)}</button>`;
+        }).join("");
+        const compareOptions = concepts
+          .filter((item) => item.id !== concept.id)
+          .map((item) => `<option value="${escapeAttr(item.id)}">${escapeHtml(item.term)} (${escapeHtml(item.pali)})</option>`)
+          .join("");
+        const questions = getQuestions(selectedConceptId).map((entry, index) => `
+          <div class="question-entry">
+            <div class="question-date">${escapeHtml(formatDate(entry.createdAt))}</div>
+            <p class="question-text">${escapeHtml(entry.text)}</p>
+            <div class="question-actions">
+              <button class="button danger" type="button" data-delete-question="${index}">削除</button>
+            </div>
+          </div>
+        `).join("");
+
+        el.detailRoot.innerHTML = `
+          <div class="sheet-bar">
+            <span>単語カード</span>
+            <button id="closeSheetButton" class="sheet-close" type="button">閉じる</button>
+          </div>
+          <div class="detail-title">
+            <div>
+              <h2>${escapeHtml(concept.term)}</h2>
+              <div class="pali-detail">${escapeHtml(concept.pali)}</div>
+            </div>
+            <span class="status-badge ${statusClass(getStatus(selectedConceptId))}">${escapeHtml(getStatus(selectedConceptId))}</span>
+          </div>
+          <p class="memo-line">${escapeHtml(concept.memo)}</p>
+
+          <div class="field">
+            <label for="conceptNote">自分用メモ</label>
+            <textarea id="conceptNote" placeholder="理解したこと、曖昧な点、調べたい観点を残す">${escapeHtml(appState.notes[selectedConceptId] || "")}</textarea>
+          </div>
+
+          <div class="field">
+            <label for="conceptStatus">理解状態</label>
+            <select id="conceptStatus">${statusOptions}</select>
+          </div>
+
+          <div class="field">
+            <label>代表経典リンク</label>
+            <div class="refs">${refs}</div>
+          </div>
+
+          <div class="field">
+            <label>この表示地点から見える関係</label>
+            <div class="relation-list">${connectedRelations || `<div class="empty">関係線はありません。</div>`}</div>
+          </div>
+
+          <div class="field">
+            <label>この概念の表示箇所</label>
+            <div class="places-list">${nodePlaces}</div>
+          </div>
+
+          <div class="field">
+            <label>関連概念</label>
+            <div class="tag-row">${related || `<span class="memo-line">関連概念は未設定です。</span>`}</div>
+          </div>
+
+          <div class="field">
+            <label for="questionType">質問テンプレート</label>
+            <select id="questionType">
+              <option value="position">概念の位置づけを聞く</option>
+              <option value="scripture">代表経典に基づいて聞く</option>
+              <option value="contrast">混同を解く</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="compareConcept">混同候補</label>
+            <select id="compareConcept">${compareOptions}</select>
+          </div>
+
+          <div class="question-actions">
+            <button class="button" id="generateQuestionButton" type="button">生成</button>
+            <button class="button" id="copyQuestionButton" type="button">コピー</button>
+            <button class="button" id="saveQuestionButton" type="button">質問ログに保存</button>
+          </div>
+
+          <div class="field">
+            <label for="questionOutput">生成された質問</label>
+            <textarea id="questionOutput" class="question-output" placeholder="生成ボタンで質問文を作ります"></textarea>
+          </div>
+
+          <div class="field">
+            <label>質問ログ</label>
+            <div class="question-log">${questions || `<div class="empty">まだ質問ログはありません。</div>`}</div>
+          </div>
+        `;
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return { version: 1, statuses: {}, notes: {}, questions: {}, selectedId: null };
+          const parsed = JSON.parse(raw);
+          return {
+            version: 1,
+            statuses: parsed.statuses && typeof parsed.statuses === "object" ? parsed.statuses : {},
+            notes: parsed.notes && typeof parsed.notes === "object" ? parsed.notes : {},
+            questions: parsed.questions && typeof parsed.questions === "object" ? parsed.questions : {},
+            selectedId: typeof parsed.selectedId === "string" ? parsed.selectedId : null
+          };
+        } catch {
+          return { version: 1, statuses: {}, notes: {}, questions: {}, selectedId: null };
+        }
+      }
+
+      function saveState() {
+        appState.selectedId = selectedConceptId;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      }
+
+      function selectNode(nodeId, center = false) {
+        const node = nodeById.get(nodeId);
+        if (!node) return;
+        selectedNodeId = node.nodeId;
+        selectedConceptId = node.conceptId;
+        saveState();
+        if (center) centerOnNode(node);
+        renderAll();
+        el.detailPanel.classList.add("open");
+      }
+
+      function selectConceptById(conceptId, center = false) {
+        const node = firstNodeForConcept(conceptId);
+        if (!node) return;
+        selectNode(node.nodeId, center);
+      }
+
+      function firstNodeForConcept(conceptId) {
+        return (nodesByConcept.get(conceptId) || [])[0];
+      }
+
+      function connectedNodeIds(nodeId) {
+        const ids = new Set();
+        for (const rel of relations) {
+          if (!activeRelationTypes.has(rel.type)) continue;
+          if (rel.fromNodeId === nodeId) ids.add(rel.toNodeId);
+          if (rel.toNodeId === nodeId) ids.add(rel.fromNodeId);
+        }
+        return ids;
+      }
+
+      function relationKey(rel) {
+        return `${rel.fromNodeId}->${rel.toNodeId}:${rel.type}:${rel.label}`;
+      }
+
+      function curvedPath(from, to) {
+        const dx = to.x - from.x;
+        const dy = to.y - from.y;
+        const curve = Math.min(70, Math.max(24, Math.abs(dx + dy) * 0.08));
+        const mx = (from.x + to.x) / 2;
+        const my = (from.y + to.y) / 2;
+        const nx = -dy;
+        const ny = dx;
+        const len = Math.max(1, Math.sqrt(nx * nx + ny * ny));
+        const cx = mx + (nx / len) * curve;
+        const cy = my + (ny / len) * curve;
+        return `M ${from.x} ${from.y} Q ${cx} ${cy} ${to.x} ${to.y}`;
+      }
+
+      function applyTransform() {
+        el.viewport.setAttribute("transform", `translate(${transform.x} ${transform.y}) scale(${transform.scale})`);
+        el.svg.classList.toggle("zoomed", transform.scale > 1.05);
+      }
+
+      function onWheel(event) {
+        event.preventDefault();
+        const rect = el.svg.getBoundingClientRect();
+        const px = event.clientX - rect.left;
+        const py = event.clientY - rect.top;
+        const oldScale = transform.scale;
+        const factor = event.deltaY < 0 ? 1.12 : 0.88;
+        const nextScale = clamp(oldScale * factor, 0.32, 2.6);
+        const worldX = (px - transform.x) / oldScale;
+        const worldY = (py - transform.y) / oldScale;
+        transform.scale = nextScale;
+        transform.x = px - worldX * nextScale;
+        transform.y = py - worldY * nextScale;
+        applyTransform();
+        renderMap();
+      }
+
+      function onPointerDown(event) {
+        if (event.target.closest("[data-node-id]")) return;
+        activePointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+        if (activePointers.size === 1) {
+          isPanning = true;
+          panStart = { x: event.clientX, y: event.clientY, tx: transform.x, ty: transform.y };
+          pinchStart = null;
+        } else if (activePointers.size === 2) {
+          isPanning = false;
+          const pinch = getPinchInfo();
+          pinchStart = {
+            distance: pinch.distance,
+            centerX: pinch.centerX,
+            centerY: pinch.centerY,
+            scale: transform.scale,
+            x: transform.x,
+            y: transform.y
+          };
+        }
+        el.svg.setPointerCapture(event.pointerId);
+      }
+
+      function onPointerMove(event) {
+        if (!activePointers.has(event.pointerId)) return;
+        activePointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+        if (activePointers.size >= 2 && pinchStart) {
+          const pinch = getPinchInfo();
+          const rect = el.svg.getBoundingClientRect();
+          const px = pinchStart.centerX - rect.left;
+          const py = pinchStart.centerY - rect.top;
+          const oldScale = pinchStart.scale;
+          const nextScale = clamp(oldScale * (pinch.distance / Math.max(1, pinchStart.distance)), 0.32, 2.8);
+          const worldX = (px - pinchStart.x) / oldScale;
+          const worldY = (py - pinchStart.y) / oldScale;
+          transform.scale = nextScale;
+          transform.x = px - worldX * nextScale + (pinch.centerX - pinchStart.centerX);
+          transform.y = py - worldY * nextScale + (pinch.centerY - pinchStart.centerY);
+          applyTransform();
+          renderMap();
+          return;
+        }
+        if (!isPanning || !panStart) return;
+        transform.x = panStart.tx + event.clientX - panStart.x;
+        transform.y = panStart.ty + event.clientY - panStart.y;
+        applyTransform();
+      }
+
+      function onPointerUp(event) {
+        activePointers.delete(event.pointerId);
+        isPanning = false;
+        panStart = null;
+        pinchStart = null;
+        if (activePointers.size === 1) {
+          const remaining = Array.from(activePointers.values())[0];
+          isPanning = true;
+          panStart = { x: remaining.x, y: remaining.y, tx: transform.x, ty: transform.y };
+        }
+        try { el.svg.releasePointerCapture(event.pointerId); } catch {}
+      }
+
+      function getPinchInfo() {
+        const points = Array.from(activePointers.values()).slice(0, 2);
+        const a = points[0];
+        const b = points[1];
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        return {
+          distance: Math.sqrt(dx * dx + dy * dy),
+          centerX: (a.x + b.x) / 2,
+          centerY: (a.y + b.y) / 2
+        };
+      }
+
+      function fitMap() {
+        transform = { x: 0, y: 18, scale: window.matchMedia("(max-width: 920px)").matches ? 1.02 : 1.0 };
+        applyTransform();
+        renderMap();
+      }
+
+      function centerOnNode(node) {
+        const rect = el.svg.getBoundingClientRect();
+        const targetScale = Math.max(transform.scale, window.matchMedia("(max-width: 920px)").matches ? 0.82 : 1.04);
+        transform.scale = targetScale;
+        transform.x = rect.width / 2 - node.x * targetScale;
+        transform.y = rect.height / 2 - node.y * targetScale;
+        applyTransform();
+      }
+
+      function searchAndSelect() {
+        const query = (el.searchInput.value || searchText).trim().toLowerCase();
+        if (!query) return;
+        const found = concepts.find((concept) => {
+          const haystack = [
+            concept.term,
+            concept.pali,
+            concept.memo,
+            ...concept.refs.flatMap((ref) => [ref.ref, ref.title])
+          ].join(" ").toLowerCase();
+          return haystack.includes(query);
+        });
+        if (!found) {
+          showToast("該当する概念が見つかりません。");
+          return;
+        }
+        selectConceptById(found.id, true);
+      }
+
+      function setStatus(id, status) {
+        if (!byId.has(id) || !STATUSES.includes(status)) return;
+        appState.statuses[id] = status;
+        saveState();
+        renderDetail();
+      }
+
+      function getStatus(id) {
+        const status = appState.statuses[id];
+        return STATUSES.includes(status) ? status : "未確認";
+      }
+
+      function statusClass(status) {
+        return {
+          "未確認": "status-unchecked",
+          "曖昧": "status-unclear",
+          "把握": "status-grasped",
+          "要再検討": "status-review"
+        }[status] || "status-unchecked";
+      }
+
+      function generateQuestion() {
+        const output = document.getElementById("questionOutput");
+        const type = document.getElementById("questionType")?.value || "position";
+        const compareId = document.getElementById("compareConcept")?.value;
+        if (!output) return;
+        output.value = buildQuestion(type, selectedConceptId, compareId);
+        output.focus();
+        output.select();
+      }
+
+      function buildQuestion(type, id, compareId) {
+        const concept = byId.get(id);
+        if (!concept) return "";
+        const relatedTerms = concept.related
+          .filter((relatedId) => byId.has(relatedId))
+          .slice(0, 5)
+          .map((relatedId) => byId.get(relatedId).term)
+          .join("・");
+        const firstRef = concept.refs[0];
+        if (type === "scripture") {
+          return `EBTsの文脈で「${concept.term}（${concept.pali}）」を学びたいです。代表経典 ${firstRef.ref}「${firstRef.title}」を根拠に、この概念がどのように扱われているかを説明してください。後代教義ではなく、ニカーヤ系経典に基づく範囲に絞ってください。`;
+        }
+        if (type === "contrast") {
+          const compare = byId.get(compareId) || byId.get(concept.related.find((relatedId) => byId.has(relatedId))) || byId.get("fourTruths");
+          return `EBTsの文脈で「${concept.term}（${concept.pali}）」と「${compare.term}（${compare.pali}）」を混同しています。両者の違いと関係を、代表経典に基づいて整理してください。無理に体系化せず、分からない点は分からないと明示してください。`;
+        }
+        return `EBTsの文脈で「${concept.term}（${concept.pali}）」は、${relatedTerms ? `「${relatedTerms}」など` : "四聖諦の枠組み"}とどう関係しますか。ブッダが言った可能性が高いニカーヤ系資料を優先し、後代教義をなるべく混ぜずに説明してください。`;
+      }
+
+      async function copyGeneratedQuestion() {
+        const output = document.getElementById("questionOutput");
+        const text = output?.value.trim();
+        if (!text) {
+          showToast("コピーする質問がありません。");
+          return;
+        }
+        const copied = await copyText(text);
+        showToast(copied ? "質問をコピーしました。" : "コピーできませんでした。");
+      }
+
+      function saveQuestionLog() {
+        const output = document.getElementById("questionOutput");
+        const text = output?.value.trim();
+        if (!text) {
+          showToast("保存する質問がありません。");
+          return;
+        }
+        if (!appState.questions[selectedConceptId]) appState.questions[selectedConceptId] = [];
+        appState.questions[selectedConceptId].unshift({ text, createdAt: new Date().toISOString() });
+        saveState();
+        renderDetail();
+        showToast("質問ログに保存しました。");
+      }
+
+      function deleteQuestionLog(index) {
+        const questions = getQuestions(selectedConceptId);
+        if (!questions[index]) return;
+        questions.splice(index, 1);
+        appState.questions[selectedConceptId] = questions;
+        saveState();
+        renderDetail();
+        showToast("質問ログを削除しました。");
+      }
+
+      function getQuestions(id) {
+        const list = appState.questions[id];
+        return Array.isArray(list) ? list : [];
+      }
+
+      async function copyText(text) {
+        try {
+          if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(text);
+            return true;
+          }
+        } catch {}
+        try {
+          const helper = document.createElement("textarea");
+          helper.value = text;
+          helper.setAttribute("readonly", "");
+          helper.style.position = "fixed";
+          helper.style.left = "-9999px";
+          document.body.appendChild(helper);
+          helper.select();
+          const ok = document.execCommand("copy");
+          helper.remove();
+          return ok;
+        } catch {
+          return false;
+        }
+      }
+
+      function exportData() {
+        const payload = {
+          version: 1,
+          exportedAt: new Date().toISOString(),
+          source: "EBTs概念地図",
+          statuses: appState.statuses,
+          notes: appState.notes,
+          questions: appState.questions
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = EXPORT_NAME;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+        showToast("JSONを書き出しました。");
+      }
+
+      function importData(event) {
+        const file = event.target.files?.[0];
+        event.target.value = "";
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result || "{}"));
+            appState = {
+              version: 1,
+              statuses: sanitizeRecord(parsed.statuses, (value) => STATUSES.includes(value)),
+              notes: sanitizeRecord(parsed.notes, (value) => typeof value === "string"),
+              questions: sanitizeQuestions(parsed.questions),
+              selectedId: selectedConceptId
+            };
+            saveState();
+            renderAll();
+            showToast("JSONを読み込みました。");
+          } catch {
+            showToast("JSONを読み込めませんでした。");
+          }
+        };
+        reader.readAsText(file);
+      }
+
+      function resetLearningData() {
+        const confirmed = window.confirm("理解状態、メモ、質問ログを初期化します。概念データは残ります。");
+        if (!confirmed) return;
+        appState = { version: 1, statuses: {}, notes: {}, questions: {}, selectedId: selectedConceptId };
+        saveState();
+        renderAll();
+        showToast("学習データを初期化しました。");
+      }
+
+      function sanitizeRecord(record, predicate) {
+        const result = {};
+        if (!record || typeof record !== "object") return result;
+        for (const [key, value] of Object.entries(record)) {
+          if (byId.has(key) && predicate(value)) result[key] = value;
+        }
+        return result;
+      }
+
+      function sanitizeQuestions(record) {
+        const result = {};
+        if (!record || typeof record !== "object") return result;
+        for (const [key, value] of Object.entries(record)) {
+          if (!byId.has(key) || !Array.isArray(value)) continue;
+          result[key] = value
+            .filter((entry) => entry && typeof entry.text === "string")
+            .map((entry) => ({
+              text: entry.text,
+              createdAt: typeof entry.createdAt === "string" ? entry.createdAt : new Date().toISOString()
+            }));
+        }
+        return result;
+      }
+
+      function clusterName(id) {
+        return clusterShapes.find((shape) => shape.id === id)?.title || id;
+      }
+
+      function formatDate(value) {
+        const date = new Date(value);
+        if (Number.isNaN(date.getTime())) return "日時不明";
+        return date.toLocaleString("ja-JP", {
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit",
+          hour: "2-digit",
+          minute: "2-digit"
+        });
+      }
+
+      function showToast(message) {
+        el.toast.textContent = message;
+        el.toast.classList.add("visible");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.toast.classList.remove("visible"), 2200);
+      }
+
+      function shorten(value, max) {
+        const text = String(value);
+        return text.length > max ? `${text.slice(0, max - 1)}…` : text;
+      }
+
+      function clamp(value, min, max) {
+        return Math.min(max, Math.max(min, value));
+      }
+
+      function escapeHtml(value) {
+        return String(value)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#039;");
+      }
+
+      function escapeAttr(value) {
+        return escapeHtml(value);
+      }
+    })();
+  </script>
+</body>
+</html>
